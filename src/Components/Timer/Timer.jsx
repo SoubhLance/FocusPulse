@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { Settings, X, Volume2, VolumeX, RotateCcw, Play, Pause } from 'lucide-react';
+import { Settings as SettingsIcon, Play, Pause, RotateCcw, Target, Coffee, Palmtree } from 'lucide-react';
+import Settings from '../Settings/Settings';
 
 const themes = {
   default: {
@@ -92,35 +93,6 @@ const themes = {
   }
 };
 
-// Memoized components
-const ModeButton = ({ mode, currentMode, theme, onSwitch }) => (
-  <button
-    onClick={onSwitch}
-    className={`group relative px-8 py-4 rounded-2xl backdrop-blur-xl border transition-all duration-300 ${
-      currentMode === mode.id 
-        ? `${theme.primary} ${theme.glow} border-transparent` 
-        : 'bg-white/5 hover:bg-white/10 border-white/10'
-    }`}
-  >
-    <span className="mr-2 text-lg">{mode.icon}</span>
-    <span className="font-medium">{mode.label}</span>
-  </button>
-);
-
-const ThemeButton = ({ themeName, themeValue, isSelected, onSelect }) => (
-  <button
-    onClick={onSelect}
-    className={`relative py-4 px-4 rounded-2xl border transition-all duration-300 overflow-hidden group ${
-      isSelected 
-        ? `${themeValue.primary} border-transparent ${themeValue.glow}` 
-        : 'bg-white/5 border-white/10 hover:bg-white/10'
-    }`}
-  >
-    <div className={`absolute inset-0 ${themeValue.primary} opacity-0 group-hover:opacity-100 transition-opacity`}></div>
-    <span className="relative z-10 font-medium text-sm">{themeValue.name}</span>
-  </button>
-);
-
 export default function PomodoroTimer() {
   const [currentMode, setCurrentMode] = useState('pomodoro');
   const [timeLeft, setTimeLeft] = useState(25 * 60);
@@ -146,7 +118,6 @@ export default function PomodoroTimer() {
 
   const theme = useMemo(() => themes[settings.theme], [settings.theme]);
 
-  // Simplified accurate timer without drift correction complexity
   useEffect(() => {
     if (isRunning && timeLeft > 0) {
       const startTime = Date.now();
@@ -165,13 +136,13 @@ export default function PomodoroTimer() {
         } else {
           setTimeLeft(newTime);
         }
-      }, 100); // Update every 100ms for smooth UI
+      }, 100);
     } else {
       clearInterval(timerIntervalRef.current);
     }
 
     return () => clearInterval(timerIntervalRef.current);
-  }, [isRunning]);
+  }, [isRunning, timeLeft]);
 
   const handleTimerComplete = useCallback(() => {
     if (currentMode === 'pomodoro') {
@@ -238,26 +209,6 @@ export default function PomodoroTimer() {
     return (timeLeft / total) * 100;
   }, [timeLeft, currentMode, settings]);
 
-  const strokeDasharray = useMemo(() => 2 * Math.PI * 90, []);
-  const strokeDashoffset = useMemo(() => 
-    strokeDasharray * (1 - progress / 100), 
-    [strokeDasharray, progress]
-  );
-
-  const handleFileUpload = useCallback((e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (e) => setBackgroundImage(e.target.result);
-      reader.readAsDataURL(file);
-    }
-  }, []);
-
-  const removeBackground = useCallback(() => {
-    setBackgroundImage('');
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  }, []);
-
   const switchMode = useCallback((mode) => {
     setCurrentMode(mode);
     setIsRunning(false);
@@ -285,17 +236,19 @@ export default function PomodoroTimer() {
     setSettings(prev => ({ ...prev, [key]: value }));
   }, []);
 
-  const modeButtons = useMemo(() => [
-    { id: 'pomodoro', label: 'Focus', icon: '🎯' },
-    { id: 'short-break', label: 'Short Break', icon: '☕' },
-    { id: 'long-break', label: 'Long Break', icon: '🌴' }
-  ], []);
+  const handleFileUpload = useCallback((e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => setBackgroundImage(e.target.result);
+      reader.readAsDataURL(file);
+    }
+  }, []);
 
-  const timerSettings = useMemo(() => [
-    { key: 'pomodoro', label: 'Focus', icon: '🎯' },
-    { key: 'shortBreak', label: 'Short Break', icon: '☕' },
-    { key: 'longBreak', label: 'Long Break', icon: '🌴' }
-  ], []);
+  const removeBackground = useCallback(() => {
+    setBackgroundImage('');
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }, []);
 
   useEffect(() => {
     const duration = currentMode === 'pomodoro' 
@@ -307,326 +260,174 @@ export default function PomodoroTimer() {
     setIsRunning(false);
   }, [currentMode, settings.pomodoro, settings.shortBreak, settings.longBreak]);
 
+  const modes = [
+    { id: 'pomodoro', label: 'Focus', Icon: Target },
+    { id: 'short-break', label: 'Short Break', Icon: Coffee },
+    { id: 'long-break', label: 'Long Break', Icon: Palmtree }
+  ];
+
   return (
     <div 
-      className="min-h-screen bg-[#0a0a0f] text-white flex items-center justify-center relative overflow-hidden"
+      className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900 text-white flex flex-col relative overflow-hidden"
       style={backgroundImage ? {
-        backgroundImage: `url(${backgroundImage})`,
+        backgroundImage: `linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url(${backgroundImage})`,
         backgroundSize: 'cover',
         backgroundPosition: 'center'
       } : {}}
     >
-      {/* Simplified gradient overlay */}
-      <div className={`absolute inset-0 bg-gradient-to-br ${theme.gradient}`}></div>
-      
-      {/* Simplified single blob animation */}
-      <div className="absolute inset-0 opacity-20 pointer-events-none">
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div 
-          className={`absolute top-1/4 left-1/4 w-96 h-96 ${theme.primary} rounded-full mix-blend-multiply filter blur-3xl animate-blob`}
-          style={{ animation: 'blob 10s ease-in-out infinite' }}
-        ></div>
+          className="absolute top-20 left-10 w-72 h-72 rounded-full opacity-20 blur-3xl animate-float"
+          style={{ background: theme.accent }}
+        />
+        <div 
+          className="absolute bottom-20 right-10 w-96 h-96 rounded-full opacity-15 blur-3xl animate-float-delayed"
+          style={{ background: theme.accent }}
+        />
       </div>
 
-      {/* Navbar */}
-      <div className="fixed top-0 left-0 right-0 z-10 backdrop-blur-2xl bg-white/5 border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 md:px-8 py-4 flex justify-between items-center">
-          <h1 className="font-['Poppins'] font-bold text-2xl tracking-tight">
-            Focus <span className={theme.text}>Pulse</span>
-          </h1>
-          <button
-            onClick={toggleSettings}
-            className="bg-white/10 backdrop-blur-md p-3 rounded-2xl hover:bg-white/20 transition-all duration-300 border border-white/10"
-            aria-label="Open settings"
-          >
-            <Settings size={22} />
-          </button>
+      <header className="relative z-10 px-6 py-6 flex justify-between items-center">
+        <div className="flex items-center gap-3">
+          <div className={`w-10 h-10 rounded-xl ${theme.primary} flex items-center justify-center ${theme.glow}`}>
+            <div className="w-5 h-5 border-2 border-white rounded-full" />
+          </div>
+          <h1 className="text-2xl font-bold">FocusPulse</h1>
         </div>
-      </div>
+        
+        <button
+          onClick={toggleSettings}
+          className="w-12 h-12 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/20 flex items-center justify-center transition-all"
+        >
+          <SettingsIcon size={20} />
+        </button>
+      </header>
 
-      {/* Main Content */}
-      <div className="relative z-10 text-center w-full max-w-3xl px-6 mt-8">
-        {/* Timer Modes */}
-        <div className="flex justify-center gap-3 mb-16 flex-wrap">
-          {modeButtons.map(mode => (
-            <ModeButton
-              key={mode.id}
-              mode={mode}
-              currentMode={currentMode}
-              theme={theme}
-              onSwitch={() => switchMode(mode.id)}
-            />
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 pb-20">
+        <div className="flex gap-2 mb-12 bg-white/5 backdrop-blur-sm rounded-2xl p-2 border border-white/10">
+          {modes.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              onClick={() => switchMode(id)}
+              className={`flex items-center gap-2 px-6 py-3 rounded-xl font-medium transition-all ${
+                currentMode === id
+                  ? `${theme.primary} ${theme.glow} text-white`
+                  : 'text-white/60 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              <Icon size={18} />
+              <span className="hidden sm:inline">{label}</span>
+            </button>
           ))}
         </div>
 
-        {/* Timer Container */}
-        <div className="relative mb-12">
-          <div className="backdrop-blur-3xl bg-white/5 rounded-[3rem] p-12 border border-white/10 shadow-2xl">
-            {/* Circular Progress - Optimized */}
-            <div className="relative inline-block">
-              <svg 
-                className="w-80 h-80 md:w-96 md:h-96 -rotate-90" 
-                viewBox="0 0 200 200"
-              >
-                <circle
-                  cx="100"
-                  cy="100"
-                  r="90"
-                  fill="none"
-                  stroke="rgba(255,255,255,0.1)"
-                  strokeWidth="8"
-                />
-                <circle
-                  cx="100"
-                  cy="100"
-                  r="90"
-                  fill="none"
-                  stroke={theme.accent}
-                  strokeWidth="8"
-                  strokeLinecap="round"
-                  strokeDasharray={strokeDasharray}
-                  strokeDashoffset={strokeDashoffset}
-                  style={{
-                    transition: 'stroke-dashoffset 0.1s linear',
-                    filter: `drop-shadow(0 0 12px ${theme.accent})`
-                  }}
-                />
-              </svg>
-              
-              {/* Timer Display */}
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-                <div 
-                  className="font-['Poppins'] text-7xl md:text-8xl font-bold mb-2 tabular-nums" 
-                  style={{ 
-                    textShadow: `0 0 30px ${theme.accent}50`,
-                    letterSpacing: '0.05em'
-                  }}
-                >
-                  {formattedTime}
-                </div>
-                <div className="text-white/60 text-sm font-medium uppercase tracking-widest">
-                  {currentMode === 'pomodoro' ? 'Focus Time' : currentMode === 'short-break' ? 'Short Break' : 'Long Break'}
-                </div>
-              </div>
-            </div>
-
-            {/* Control Buttons */}
-            <div className="flex justify-center items-center gap-4 mt-8">
-              <button
-                onClick={toggleRunning}
-                className={`${theme.primary} ${theme.hover} ${theme.glow} px-16 py-5 rounded-2xl text-lg font-semibold transition-all duration-300 flex items-center gap-3`}
-                aria-label={isRunning ? 'Pause timer' : 'Start timer'}
-              >
-                {isRunning ? (
-                  <>
-                    <Pause size={22} fill="white" />
-                    Pause
-                  </>
-                ) : (
-                  <>
-                    <Play size={22} fill="white" />
-                    Start
-                  </>
-                )}
-              </button>
-              
-              <button
-                onClick={resetTimer}
-                className="bg-white/10 backdrop-blur-md px-6 py-5 rounded-2xl hover:bg-white/20 transition-all duration-300 border border-white/10"
-                aria-label="Reset timer"
-              >
-                <RotateCcw size={22} />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Session Counter */}
-        <div className="inline-flex items-center gap-8 px-8 py-5 bg-white/5 backdrop-blur-xl rounded-3xl border border-white/10">
-          <div className="text-center">
-            <div className="text-4xl font-bold mb-1">{completedSessions}</div>
-            <div className="text-white/60 text-sm font-medium">Completed</div>
-          </div>
-          <div className="w-px h-12 bg-white/20"></div>
-          <div className="text-center">
-            <div className="text-4xl font-bold mb-1">{settings.sessionGoal}</div>
-            <div className="text-white/60 text-sm font-medium">Goal</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Settings Modal */}
-      {showSettings && (
-        <div 
-          className="fixed inset-0 bg-black/60 backdrop-blur-md z-20 flex items-center justify-center p-4"
-          onClick={(e) => e.target === e.currentTarget && toggleSettings()}
-        >
-          <div className="bg-[#0f0f17]/95 backdrop-blur-3xl p-8 rounded-3xl w-full max-w-2xl border border-white/10 shadow-2xl max-h-[90vh] overflow-y-auto">
-            {/* Header */}
-            <div className="flex justify-between items-center mb-8">
-              <h2 className={`text-3xl font-['Poppins'] font-bold ${theme.text}`}>Settings</h2>
-              <button
-                onClick={toggleSettings}
-                className="bg-white/10 p-2 rounded-xl hover:bg-white/20 transition-all"
-                aria-label="Close settings"
-              >
-                <X size={24} />
-              </button>
-            </div>
-
-            {/* Theme Selection */}
-            <div className="mb-8">
-              <label className="block mb-4 text-lg font-semibold">Color Theme</label>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {Object.entries(themes).map(([key, value]) => (
-                  <ThemeButton
-                    key={key}
-                    themeName={key}
-                    themeValue={value}
-                    isSelected={settings.theme === key}
-                    onSelect={() => updateSettings('theme', key)}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {/* Custom Background */}
-            <div className="mb-8">
-              <label className="block mb-4 text-lg font-semibold">Custom Background</label>
-              <div className="flex gap-3">
-                <label className="flex-1 bg-white/5 border border-white/10 py-4 px-6 rounded-2xl cursor-pointer text-center hover:bg-white/10 transition-all">
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileUpload}
-                    className="hidden"
-                  />
-                  <span className="font-medium">
-                    {backgroundImage ? '✓ Image Uploaded' : '📁 Choose Image'}
-                  </span>
-                </label>
-                {backgroundImage && (
-                  <button
-                    onClick={removeBackground}
-                    className="bg-red-500/10 text-red-400 border border-red-500/20 py-4 px-6 rounded-2xl hover:bg-red-500/20 transition-all font-medium"
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Timer Durations */}
-            <div className="mb-8">
-              <label className="block mb-4 text-lg font-semibold">Timer Duration (minutes)</label>
-              <div className="grid grid-cols-3 gap-4">
-                {timerSettings.map(item => (
-                  <div key={item.key} className="bg-white/5 border border-white/10 rounded-2xl p-4">
-                    <label className="block mb-3 text-sm font-medium text-white/70">
-                      <span className="mr-1">{item.icon}</span>
-                      {item.label}
-                    </label>
-                    <input
-                      type="number"
-                      min="1"
-                      max="60"
-                      value={settings[item.key]}
-                      onChange={(e) => updateSettings(item.key, parseInt(e.target.value) || 1)}
-                      className="w-full bg-white/5 border border-white/10 py-3 px-4 rounded-xl text-center text-xl font-bold focus:border-current focus:outline-none focus:ring-2 focus:ring-current/20 transition-all"
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Session Goal */}
-            <div className="mb-8">
-              <label className="block mb-4 text-lg font-semibold">Daily Session Goal</label>
-              <input
-                type="number"
-                min="1"
-                max="12"
-                value={settings.sessionGoal}
-                onChange={(e) => updateSettings('sessionGoal', parseInt(e.target.value) || 1)}
-                className="w-40 bg-white/5 border border-white/10 py-3 px-6 rounded-xl text-center text-2xl font-bold focus:border-current focus:outline-none focus:ring-2 focus:ring-current/20 transition-all"
+        <div className="mb-12">
+          <div className="relative">
+            <svg className="w-80 h-80 md:w-96 md:h-96 -rotate-90">
+              <circle
+                cx="50%"
+                cy="50%"
+                r="45%"
+                fill="none"
+                stroke="rgba(255,255,255,0.05)"
+                strokeWidth="3"
               />
+              <circle
+                cx="50%"
+                cy="50%"
+                r="45%"
+                fill="none"
+                stroke={theme.accent}
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeDasharray={`${2 * Math.PI * 45} ${2 * Math.PI * 45}`}
+                strokeDashoffset={2 * Math.PI * 45 * (1 - progress / 100)}
+                style={{
+                  transition: 'stroke-dashoffset 0.1s linear',
+                  filter: `drop-shadow(0 0 8px ${theme.accent})`
+                }}
+              />
+            </svg>
+            
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <div 
+                className="text-7xl md:text-8xl font-bold tracking-tight mb-2"
+                style={{ fontVariantNumeric: 'tabular-nums' }}
+              >
+                {formattedTime}
+              </div>
+              <div className="text-white/40 text-sm uppercase tracking-widest font-medium">
+                {currentMode === 'pomodoro' ? 'Stay Focused' : 'Take a Break'}
+              </div>
             </div>
-
-            {/* Toggle Settings */}
-            <div className="mb-8 space-y-4">
-              <label className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/10 cursor-pointer hover:bg-white/10 transition-all">
-                <div className="flex items-center gap-3">
-                  {settings.soundEnabled ? <Volume2 size={20} /> : <VolumeX size={20} />}
-                  <span className="font-medium">Notification Sound</span>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={settings.soundEnabled}
-                  onChange={(e) => updateSettings('soundEnabled', e.target.checked)}
-                  className="w-12 h-6 appearance-none bg-white/10 rounded-full relative cursor-pointer transition-all checked:bg-gradient-to-r checked:from-[#667eea] checked:to-[#764ba2] before:content-[''] before:absolute before:w-5 before:h-5 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-all checked:before:left-6"
-                />
-              </label>
-
-              <label className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/10 cursor-pointer hover:bg-white/10 transition-all">
-                <span className="font-medium">Auto-start Breaks</span>
-                <input
-                  type="checkbox"
-                  checked={settings.autoStartBreaks}
-                  onChange={(e) => updateSettings('autoStartBreaks', e.target.checked)}
-                  className="w-12 h-6 appearance-none bg-white/10 rounded-full relative cursor-pointer transition-all checked:bg-gradient-to-r checked:from-[#667eea] checked:to-[#764ba2] before:content-[''] before:absolute before:w-5 before:h-5 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-all checked:before:left-6"
-                />
-              </label>
-
-              <label className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/10 cursor-pointer hover:bg-white/10 transition-all">
-                <span className="font-medium">Auto-start Pomodoros</span>
-                <input
-                  type="checkbox"
-                  checked={settings.autoStartPomodoros}
-                  onChange={(e) => updateSettings('autoStartPomodoros', e.target.checked)}
-                  className="w-12 h-6 appearance-none bg-white/10 rounded-full relative cursor-pointer transition-all checked:bg-gradient-to-r checked:from-[#667eea] checked:to-[#764ba2] before:content-[''] before:absolute before:w-5 before:h-5 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-all checked:before:left-6"
-                />
-              </label>
-            </div>
-
-            {/* Save Button */}
-            <button
-              onClick={toggleSettings}
-              className={`w-full ${theme.primary} ${theme.hover} ${theme.glow} py-5 rounded-2xl text-lg font-semibold transition-all duration-300`}
-            >
-              Save & Close
-            </button>
           </div>
         </div>
-      )}
 
-      <style jsx>{`
-        @keyframes blob {
-          0%, 100% { transform: translate(0, 0) scale(1); }
-          50% { transform: translate(30px, -30px) scale(1.05); }
-        }
-        
-        .animate-blob {
-          animation: blob 10s ease-in-out infinite;
-        }
+        <div className="flex items-center gap-4 mb-12">
+          <button
+            onClick={toggleRunning}
+            className={`${theme.primary} ${theme.hover} px-12 py-4 rounded-2xl font-semibold text-lg flex items-center gap-3 ${theme.glow} transition-all`}
+          >
+            {isRunning ? (
+              <>
+                <Pause size={20} fill="white" />
+                Pause
+              </>
+            ) : (
+              <>
+                <Play size={20} fill="white" />
+                Start
+              </>
+            )}
+          </button>
+          
+          <button
+            onClick={resetTimer}
+            className="w-14 h-14 rounded-2xl bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/20 flex items-center justify-center transition-all"
+          >
+            <RotateCcw size={20} />
+          </button>
+        </div>
 
-        ::-webkit-scrollbar {
-          width: 8px;
+        <div className="flex gap-8">
+          <div className="text-center">
+            <div className={`text-5xl font-bold mb-1 ${theme.text}`}>{completedSessions}</div>
+            <div className="text-white/50 text-sm uppercase tracking-wider">Sessions</div>
+          </div>
+          <div className="w-px bg-white/10" />
+          <div className="text-center">
+            <div className="text-5xl font-bold mb-1 text-white/30">{settings.sessionGoal}</div>
+            <div className="text-white/50 text-sm uppercase tracking-wider">Goal</div>
+          </div>
+        </div>
+      </main>
+
+      <Settings
+        showSettings={showSettings}
+        toggleSettings={toggleSettings}
+        settings={settings}
+        updateSettings={updateSettings}
+        backgroundImage={backgroundImage}
+        handleFileUpload={handleFileUpload}
+        removeBackground={removeBackground}
+        fileInputRef={fileInputRef}
+      />
+
+      <style>{`
+        @keyframes float {
+          0%, 100% { transform: translate(0, 0); }
+          50% { transform: translate(20px, -20px); }
         }
         
-        ::-webkit-scrollbar-track {
-          background: rgba(255, 255, 255, 0.05);
-          border-radius: 10px;
+        .animate-float {
+          animation: float 8s ease-in-out infinite;
         }
         
-        ::-webkit-scrollbar-thumb {
-          background: rgba(255, 255, 255, 0.2);
-          border-radius: 10px;
-        }
-        
-        ::-webkit-scrollbar-thumb:hover {
-          background: rgba(255, 255, 255, 0.3);
+        .animate-float-delayed {
+          animation: float 10s ease-in-out infinite 2s;
         }
       `}</style>
     </div>
   );
 }
+
+
